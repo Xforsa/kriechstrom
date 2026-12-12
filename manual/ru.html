@@ -17,7 +17,7 @@
 </header>
 <main>
 <img class="band" style="margin-top:0" src="../art/band.jpg" alt="" width="1600" height="360">
-<h1>МАНУАЛ <span class="red">/</span> <span class="red">0.5.2</span></h1>
+<h1>МАНУАЛ <span class="red">/</span> <span class="red">0.6</span></h1>
 <p class="lead">Прошивка для M-VAVE FM-1 под мрачный индастриал и EBM: четыре дорожки, секвенсор с локами, драмы,
 перегруз и живые эффекты.</p>
 
@@ -56,6 +56,8 @@
 <tr><td><kbd>LFO</kbd> держать + ручка</td><td>MOMENTARY: отпустил, значение вернулось (<kbd>OCT+</kbd> оставит)</td></tr>
 <tr><td>FX &gt; DAMAGE, K1-K4</td><td>DMG (износ), CHAR (плёнка или цифра), WALL (от тишины до стены), HISS (шум плёнки)</td></tr>
 <tr><td>FX &gt; RESONATE, K1-K3</td><td>AMT, KEY, CHORD: микс звенит четырьмя струнами, настроенными на аккорд</td></tr>
+<tr><td>SCL &gt; SPINE, K1-K4</td><td>ON, KEY (AUTO: на слух), BARS на аккорд, STEPS; клавиши сдвигают аккорды вживую</td></tr>
+<tr><td>SCL &gt; SPINE 2, K1-K3</td><td>STEP, его CHORD, FOLLOW (какие дорожки следуют)</td></tr>
 <tr><td>FX &gt; SPLICE, K1</td><td>как часто и как злобно плёнку режут и склеивают неправильно</td></tr>
 <tr><td>FX &gt; PEDAL, INFCT</td><td>сайдчейн: SRC (какую дорожку слушать), MODE (GATE DUCK CRUSH FOLD RING VOX), DEPTH</td></tr>
 <tr><td>GLCH, WAVE HOWL / MIC</td><td>обратная связь: GAIN (до ~45 % щипок, выше вой), CHAOS, BITE, BLOOM</td></tr>
@@ -75,6 +77,7 @@
   <li><a href="#drums">Драмы</a></li>
   <li><a href="#tools">SEQ TOOLS</a></li>
   <li><a href="#dice">DICE и настроения</a></li>
+  <li><a href="#spine">SPINE: аккорды песни</a></li>
   <li><a href="#perform">Живые эффекты</a></li>
   <li><a href="#glo">Мьюты, соло, филлы, песни</a></li>
   <li><a href="#fx">Эффекты: что есть что</a></li>
@@ -112,7 +115,7 @@
 <tr><td><kbd>LFO</kbd></td><td>LFO, LFO 2, LFO DEST, MOD</td><td>с ручкой: MOMENTARY (значение возвращается)</td></tr>
 <tr><td><kbd>EDIT</kbd></td><td>EDIT 1, EDIT 2, страницы VOICE и страницы движка</td><td>движки на клавишах, INIT, CLEAN, OOPS</td></tr>
 <tr><td><kbd>FX</kbd></td><td>SENDS, SLICER, PEDAL, PEDAL MIX, DELAY, REVERB, CHORUS, DAMAGE</td><td>живые эффекты на клавишах</td></tr>
-<tr><td><kbd>SCL</kbd></td><td>SCL (лад), CHORD (аккорды)</td><td>любая клавиша ставит тонику</td></tr>
+<tr><td><kbd>SCL</kbd></td><td>SCL (лад), CHORD (аккорды), SPINE, SPINE 2 (гармония песни)</td><td>любая клавиша ставит тонику</td></tr>
 <tr><td><kbd>ENV</kbd>, <kbd>ARP</kbd></td><td>огибающая, арпеджиатор</td><td></td></tr>
 <tr><td><kbd>REC</kbd></td><td>включает запись на дорожку</td><td>CLEAR, CLICK, COUNT-IN, громкость клика</td></tr>
 <tr><td><kbd>PLAY</kbd></td><td>старт / стоп</td><td></td></tr>
@@ -315,6 +318,20 @@ ROT KIT и SLAB KIT, или ручкой KIT на странице EDIT.</p>
 </table></div>
 <p>Настроение не сохраняется: FM-1 включается с MACHINE.</p>
 
+<h2 id="spine">SPINE: аккорды песни</h2>
+<p>Жми <kbd>SCL</kbd>, пока не появится SPINE. Он определяет тональность дорожек и ведёт их по последовательности до
+восьми аккордов. K1 <b>ON</b>, K2 <b>KEY</b> (AUTO: на слух по нотам следующих дорожек, или от C до B), K3 <b>BARS</b>
+на аккорд (1, 2 или 4), K4 <b>STEPS</b> (от 1 до 8). Следующий тап, SPINE 2: K1 <b>STEP</b>, K2 <b>CHORD</b> этого
+шага (ступени от I до VII), K3 <b>FOLLOW</b> (какие дорожки следуют, сначала 123).</p>
+<p>Следующая дорожка играет свои ноты, сдвинутые к тонике каждого аккорда ближайшим путём вверх или вниз. Если QNT на
+SEQ или SEQ+T, сдвинутые ноты ложатся в лад дорожки, иначе сдвигаются нота в ноту. Барабаны и слайсы не следуют
+никогда. В дорожки ничего не записывается: выключи SPINE, и они играют как раньше. Последовательность начинается с
+начала песни при каждом PLAY.</p>
+<p>На обеих страницах SPINE клавиши не играют нот: клавиша сдвигает аккорды вживую на своё расстояние от тональности
+(сама тоника: обратно). На экране тональность, аккорды карточками (играющий подсвечен) и сдвиг.</p>
+<figure><img src="../shots/spine.png" alt="SPINE"><figcaption>SCL &gt; SPINE в ля миноре, играет третий аккорд.</figcaption></figure>
+<p>SPINE сохраняется с проектом. Сначала аккорды i VI iv v, i VI VII v.</p>
+
 <h2 id="perform">Живые эффекты</h2>
 <p>Держи <kbd>FX</kbd> и нажми белую клавишу: эффект включится на весь микс, его клетка загорится. Нажми ещё раз:
 выключится. <kbd>OCT−</kbd> при зажатом FX выключает все эффекты. Чёрные клавиши мьютят дорожки. K1-K4 это
@@ -323,16 +340,20 @@ ROT KIT и SLAB KIT, или ручкой KIT на странице EDIT.</p>
 <figure><img src="../shots/perform_held.png" alt="слой FX"><figcaption>FX зажат.</figcaption></figure>
 <div class="tw"><table>
 <tr><th>Клавиша</th><th>Эффект</th><th>Клавиша</th><th>Эффект</th></tr>
-<tr><td>F3</td><td>повтор 1/8</td><td>G4</td><td>октава вверх (шиммер)</td></tr>
-<tr><td>G3</td><td>повтор 1/16</td><td>A4</td><td>октава вниз</td></tr>
-<tr><td>A3</td><td>повтор 1/32</td><td>B4</td><td>FLANGER</td></tr>
-<tr><td>B3</td><td>реверс</td><td>C5</td><td>PHASER</td></tr>
-<tr><td>C4</td><td>свип ФНЧ</td><td>D5</td><td>REV THROW: все посылы в ревер на максимум</td></tr>
-<tr><td>D4</td><td>свип ФВЧ</td><td>E5</td><td>ECHO THROW: все посылы в дилей на максимум</td></tr>
-<tr><td>E4</td><td>TAPE STOP</td><td>F5</td><td>ROLL (из Glitchbox): дробь с ускорением</td></tr>
-<tr><td>F4</td><td>FREEZE</td><td>G5</td><td>GATE 1/32 (из Glitchbox)</td></tr>
+<tr><td>F3</td><td>повтор 1/8</td><td>G4</td><td>PRESS: микс качает на каждую четверть и перегружает</td></tr>
+<tr><td>G3</td><td>повтор 1/16</td><td>A4</td><td>PISTON: микс рубится, тем чаще, чем дольше держишь</td></tr>
+<tr><td>A3</td><td>реверс</td><td>B4</td><td>BUILD: ФВЧ поднимается за два такта, отпустил: весь микс сразу</td></tr>
+<tr><td>B3</td><td>TAPE STOP</td><td>C5</td><td>TUNNEL: микс темнеет и уходит в дилей и ревер песни</td></tr>
+<tr><td>C4</td><td>FREEZE</td><td>D5</td><td>SHREDDER: 1/16 последней доли повторяются, за два такта всё рваней</td></tr>
+<tr><td>D4</td><td>ECHO THROW: все посылы в дилей на максимум</td><td>E5</td><td>BLACKOUT: отключение питания, микс замедляется и темнеет до гула</td></tr>
+<tr><td>E4</td><td>ROLL (из Glitchbox): дробь с ускорением</td><td>F5</td><td>SHORTWAVE: микс в узкой плывущей полосе радио</td></tr>
+<tr><td>F4</td><td>GATE 1/32 (из Glitchbox)</td><td>G5</td><td>CORRODE: меньше сэмплов и уровней, треск, тем хуже, чем дольше держишь</td></tr>
 </table></div>
-<p>На любую клавишу можно повесить любой эффект: держи клавишу в слое и крути PRESETS. Там же CRUSH SWEEP и RANDOM.</p>
+<p>G4-G5 свои у KRIECHSTROM, у каждого свой темп: PRESS и SHORTWAVE сразу, остальные растут, пока держишь клавишу.
+Отпустил: каждый мягко уходит на следующей 1/16 (BUILD сразу). SHREDDER моно и работает от 61 BPM. Хвост TUNNEL это
+дилей и ревер самой песни: если DLY MIX и ревер на нуле, хвоста нет.</p>
+<p>На любую клавишу можно повесить любой эффект: держи клавишу в слое и крути PRESETS. Там же повтор 1/32, свипы ФНЧ и
+ФВЧ, октава вверх и вниз, FLANGER, PHASER, REV THROW, CRUSH SWEEP и RANDOM.</p>
 
 <h2 id="glo">Мьюты, соло, филлы, песни</h2>
 <p>Держи <kbd>GLO</kbd>: чёрные F#3-C#4 мьютят дорожки 1-4, белые F3-B3 соло пока держишь, C4 снимает все мьюты,
@@ -509,6 +530,6 @@ ROLL и GATE. Идеи из <b>DIRGE</b> (sinscum). Часть экранног�
 <b>fm1-base</b> (Charles Vestal, MPL-2.0), для его FM-1 Screen Reader. Исходники именно этой сборки лежат на
 <a href="../ru.html#source">главной</a>.</p>
 </main>
-<footer>KRIECHSTROM 0.5.2 · на основе Felucca 1.8.2 · GPL-3.0 · <a href="https://github.com/Xforsa/kriechstrom">исходники на GitHub</a></footer>
+<footer>KRIECHSTROM 0.6 · на основе Felucca 1.8.2 · GPL-3.0 · <a href="https://github.com/Xforsa/kriechstrom">исходники на GitHub</a></footer>
 </body>
 </html>
