@@ -617,6 +617,11 @@ static int detail_on(void)
 /* GLO > SONG (1.2): the white keys A B C D (A3 B3 C4 D4, white places 2..5: seq.c song_key) set the selected cell's slot;
  * they do not sound there, the other keys play as anywhere (seq.c keyboard_block: song.grid 3) */
 static int song_keys_on(void) { return !ui.home && !ui.menu && !ui.confirm && !ui.layer && cur_page()->graph == GR_SONG; }
+/* KRIECHSTROM: SPINE's pages: a key moves the followers live (krst_spine.c), none sounds */
+static int spine_keys_on(void)
+{
+    return !ui.home && !ui.menu && !ui.confirm && !ui.layer && (cur_page()->graph == GR_SPINE || cur_page()->graph == GR_SPINE2);
+}
 
 /* black key place p (seq.c key_place) held, 0 = not */
 static int black_held(uint32_t p)

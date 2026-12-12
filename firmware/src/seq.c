@@ -363,6 +363,7 @@ static __attribute__((noinline)) uint32_t arp_pick(track_t *t, uint32_t *list, u
 /* n: samples the arp advances by (the external clock's while it runs, 0 stopped); gate_n: samples its
  * gate counts down by (real time when the external transport stops: a tapped or latched note still ends) */
 static volatile uint32_t beat_pos, beat_n;      /* samples into the beat, the beat of the bar (0..3) */
+#include "krst_spine.c"                       /* KRIECHSTROM: SPINE (the key, the chords, the tracks that follow) */
 
 /* the metronome (click.c) and the count-in (1.1, Discussion #131). The click follows the song tempo's quarter notes
  * (BPM, or the external clock's 24 pulses), 4 to the bar, the first accented, whatever a track's DIV or SWING: a beat is
@@ -841,6 +842,11 @@ static void keyboard_block(void)
                     perf_key_press(k, 1);
                 continue;
             }
+            if (song.grid == 4u) {                /* KRIECHSTROM: SPINE's pages: the key moves the followers */
+                kb_note[k] = KB_SILENT;
+                spine_key(k);
+                continue;
+            }
             if ((mute >> k) & 1u)                 /* NAME (ui_name.c): every key types, none sounds; SONG: A..D */
                 kb_note[k] = KB_SILENT;
             else if (song.grid == 1u)             /* the DRUM grid: a lane key plays its lane, the rest are the UI's */
@@ -1006,6 +1012,7 @@ static __attribute__((noinline)) void seq_step(track_t *t, const step_t *s, uint
     const engine_t *e = ENGINES[eng_idx(t->eng_req)];
     uint32_t qseq = t->p[P_QUANT] >= QN_SEQ && !(e->keys && e->keys(t, 0) >= 0);
     int32_t qtrn = qseq && t->p[P_QUANT] == QN_SEQT ? t->p[P_TRANS] : 0;
+    int32_t sp = sp_follows(t) ? sp_off : 0;        /* KRIECHSTROM: SPINE's move (krst_spine.c), before the scale */
     if (!(skip & SEQ_REP)) {
         t->rat_left = 0;
         if ((skip & SEQ_MISS) || (!(skip & SEQ_ROLLED) && seq_miss(t, s, idx))) {
@@ -1032,12 +1039,13 @@ static __attribute__((noinline)) void seq_step(track_t *t, const step_t *s, uint
     for (i = 0; i < s->n && i < 4u; i++) {
         uint32_t x = s->note[i];
         if (qseq) {                                 /* QNT SEQ: onto the scale now; two notes snapping */
-            x = (uint32_t)clamp(scale_snap(t, (int32_t)x + qtrn), 0, 127);   /* together play once */
+            x = (uint32_t)clamp(scale_snap(t, (int32_t)x + qtrn + sp), 0, 127);   /* together play once */
             for (j = 0; j < m && nn[j] != x; j++)
                 ;
             if (j < m)
                 continue;
-        }
+        } else if (sp)
+            x = (uint32_t)clamp((int32_t)x + sp, 0, 127);
         nn[m] = (uint8_t)x;
         vv[m] = (uint8_t)vel;
         sk |= ((skip >> i) & 1u) << m;
@@ -1481,6 +1489,7 @@ static void events_block(uint32_t n)
     if (aud_req)
         seq_audition();                               /* (STEP PREVIEW: a step sounds, stopped) */
     chain_tick(clock_mode && chain.running ? midi_seq_preview(&trk[chain.clk], seq_n) : seq_n);
+    spine_block(seq_n);                               /* KRIECHSTROM: SPINE's chord, before the steps play */
     for (i = 0; i < NTRK; i++)
         seq_tick(&trk[i], seq_n);
     if (cin_flush)

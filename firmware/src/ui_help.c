@@ -32,7 +32,9 @@ static const struct { const char *title, *hint; } HELP_PAGE[] = {
     {"SPLICE", "[K1]HOW OFTEN[FX]SENDS"},
     {"HAUNT", "[K1]WHICH[K2]HOW MUCH"},
     {"SCL", "[K2]SCALE[K3]QUANTIZE[SCL]CHORDS"},
-    {"CHORD", "[K1]CHORD[KEYS]ONE FINGER[SCL]SCL"},
+    {"CHORD", "[K1]CHORD[KEYS]ONE KEY[SCL]SPINE"},
+    {"SPINE", "[K1]ON[KEYS]MOVE[SCL]STEPS"},   /* KRIECHSTROM: SPINE (krst_spine.c) */
+    {"SPINE 2", "[K1]STEP[K2]ITS CHORD[SCL]SCL"},
     {"EDIT 1", H_EDIT},
     {"EDIT 2", H_EDIT},
     {"FILTER", "[K1]LP BP HP[K2]CUTOFF[EDIT]VOICE"},

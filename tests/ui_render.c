@@ -804,7 +804,7 @@ enum { S_HOME, S_HOME_IDLE, S_MESSAGE, S_MESSAGE_KEY, S_MESSAGE_NOFILE, S_PRESET
        S_DETAIL_COND, S_DETAIL_FILL, S_AUTO_COND, S_GLO_FILL, S_SEQ_EUCLID, S_SEQ_EUCLID_DRUM, S_SEQ_EUCLID_64,
        S_MENU_SELECT, S_PROJECT_ERASE, S_CONFIRM_ERASE_PROJ, S_TOOLS_CLEAN, S_CONFIRM_CLEAN,
        S_MENU_MIDI_TRACK, S_MENU_MIDI_TCH_UNUSED, S_MENU_MIDI_AUTO, S_HOME_TRACKS_MIDI, S_MIXER_MIDI, S_EDIT_PHASE_FOLD,
-       S_DAMAGE, S_INSERT_DAMG, S_RESONATE, S_SPLICE, S_INSERT_INFECT, S_EDIT_HOWL, S_COUNT };   /* (KRIECHSTROM) */
+       S_DAMAGE, S_INSERT_DAMG, S_RESONATE, S_SPLICE, S_INSERT_INFECT, S_EDIT_HOWL, S_SPINE, S_SPINE_LIVE, S_SPINE2, S_COUNT };   /* (KRIECHSTROM) */
 static const char *const S_NAME[S_COUNT] = {"home", "home_idle", "message", "message_key", "message_nofile", "presets", "presets_nofav", "user",
     "phrases", "project", "tools", "song_empty", "song", "step", "auto_steps", "auto_add_chance", "automation", "drum",
     "drum_hand", "drum_cym", "mixer", "mixer_from_home", "mixer_pan", "env", "env_dest", "lfo", "mod", "fx", "slicer", "dly", "scl", "chord", "chord_wide", "chord_off", "chord_kit", "arp",
@@ -836,7 +836,7 @@ static const char *const S_NAME[S_COUNT] = {"home", "home_idle", "message", "mes
     "layer_seq_euclid_64",
     "menu_select", "project_erase", "confirm_erase_project", "tools_clean", "confirm_clean",
     "menu_midi_track", "menu_midi_channels_unused", "menu_midi_auto_select", "home_tracks_midi", "mixer_midi", "edit_phase_fold",
-    "damage", "insert_damg", "resonate", "splice", "insert_infect", "edit_howl"};
+    "damage", "insert_damg", "resonate", "splice", "insert_infect", "edit_howl", "spine", "spine_live", "spine_2"};
 
 /* the STEP page's piano roll (ui_graph.c graph_roll) on track 1, stopped unless said: an empty pattern; ACID in
  * A minor; POLY chords (Am7 F C G, tied); a line with ties, slides and accents in C major; LEN 32 on its second
@@ -1264,6 +1264,19 @@ static void setup(int s)
     case S_SPLICE: song.g[G_SPLICE] = 80; go_title("SPLICE"); break;
     case S_INSERT_INFECT: set_ins_ui(IT_INFECT, 3, IFX_DUCK, 110, 127); go_title("INSERT"); break;
     case S_EDIT_HOWL: eng(7); TSEL->p[P_E0] = GW_HOWL; TSEL->p[P_E3] = 90; go_title("EDIT 1"); break;
+    /* SPINE (krst_spine.c): on in A minor, the third chord playing; the keys' move +3; SPINE 2 on its 6th step */
+    case S_SPINE:
+    case S_SPINE_LIVE:
+    case S_SPINE2: {
+        static const int16_t CH[8] = {0, 5, 3, 4, 0, 5, 6, 4};
+        uint32_t i;
+        song.g[G_SPON] = 1; song.g[G_SPKEY] = 0; song.g[G_SPBARS] = 0; song.g[G_SPLEN] = 6; song.g[G_SPFOL] = 7;
+        song.g[G_SPSEL] = 6;
+        for (i = 0; i < 8u; i++) song.g[G_SPC0 + i] = CH[i];
+        sp_key = 9; sp_minor = 1; sp_step = 2; sp_live = s == S_SPINE_LIVE ? 3 : 0;
+        go_title(s == S_SPINE2 ? "SPINE 2" : "SPINE");
+        break;
+    }
     case S_ALG1: case S_ALG2: case S_ALG3: case S_ALG4: case S_ALG5: case S_ALG6: case S_ALG7: case S_ALG8:
         eng(1); TSEL->p[P_E0] = (int16_t)(s - S_ALG1);      /* the 8 DIGITAL charts; FB on the odd ones, IDX high .. 0 */
         TSEL->p[P_E6] = (s - S_ALG1) & 1 ? 40 : 0; TSEL->p[P_E4] = (int16_t)((S_ALG8 - s) * 18);
@@ -1329,13 +1342,13 @@ static void setup(int s)
         chain_config.row[0] = chain_row_of(0, 2); chain_config.row[1] = chain_row_of(1, 4);
         go_page(GR_SONG); chain_prepare(); events_block(32); go_home(); ui.msg_t = 0;
         break;
-    /* the FX layer's map: held alone; REPEAT 1/16 + LPF + a mute playing with the macros turned;
+    /* the FX layer's map: held alone; REPEAT 1/16 + FREEZE + a mute playing with the macros turned;
      * at 72 BPM: a REPEAT 1/16 waiting for its 1/16 (shown THEME) beside TAPE STOP playing, and REPEAT 1/8
      * held, too long at that tempo (it and REVERSE dimmed) */
     case S_FX_PEEK: go_title("ENV"); ui.layer = LAYER_FX; break;
     case S_FX_HELD:
         go_home(); ui.layer = LAYER_FX;
-        perf_held = perf_act = PF_BIT(PF_R16) | PF_BIT(PF_LPF) | PF_BIT(PF_M1 + 1);
+        perf_held = perf_act = PF_BIT(PF_R16) | PF_BIT(PF_FRZ) | PF_BIT(PF_M1 + 1);
         perf_k[0] = -40; perf_k[1] = 25; perf_k[3] = 30; ui.hot_col = 0; ui.hot_t = 30;
         break;
     case S_FX_WAIT:

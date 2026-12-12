@@ -56,6 +56,8 @@ units. Everything Felucca does still works: this manual covers what you need to 
 <tr><td><kbd>LFO</kbd> hold + knob</td><td>MOMENTARY: let go, the value jumps back (<kbd>OCT+</kbd> keeps it)</td></tr>
 <tr><td>FX &gt; DAMAGE, K1-K4</td><td>DMG (wear), CHAR (tape to digital), WALL (quiet to wall), HISS (tape noise)</td></tr>
 <tr><td>FX &gt; RESONATE, K1-K3</td><td>AMT, KEY, CHORD: the mix rings four strings tuned to a chord</td></tr>
+<tr><td>SCL &gt; SPINE, K1-K4</td><td>ON, KEY (AUTO: as heard), BARS a chord, STEPS; the keys move the chords live</td></tr>
+<tr><td>SCL &gt; SPINE 2, K1-K3</td><td>STEP, its CHORD, FOLLOW (the tracks that follow)</td></tr>
 <tr><td>FX &gt; SPLICE, K1</td><td>how often and how hard the tape is cut and glued back wrong</td></tr>
 <tr><td>FX &gt; PEDAL, INFCT</td><td>sidechain: SRC (the track it listens to), MODE (GATE DUCK CRUSH FOLD RING VOX), DEPTH</td></tr>
 <tr><td>GLCH, WAVE HOWL / MIC</td><td>feedback: GAIN (under ~45 % a pluck, over it a howl), CHAOS, BITE, BLOOM</td></tr>
@@ -75,6 +77,7 @@ units. Everything Felucca does still works: this manual covers what you need to 
   <li><a href="#drums">Drums</a></li>
   <li><a href="#tools">SEQ TOOLS</a></li>
   <li><a href="#dice">DICE and moods</a></li>
+  <li><a href="#spine">SPINE: the song's chords</a></li>
   <li><a href="#perform">Live: the FX layer</a></li>
   <li><a href="#glo">Mutes, solos, fills, songs</a></li>
   <li><a href="#fx">Effects: what is what</a></li>
@@ -112,7 +115,7 @@ On pages and dialogs <kbd>OCT+</kbd> does it and <kbd>OCT−</kbd> goes back.</p
 <tr><td><kbd>LFO</kbd></td><td>LFO, LFO 2, LFO DEST, MOD</td><td>with a knob: MOMENTARY (springs back)</td></tr>
 <tr><td><kbd>EDIT</kbd></td><td>EDIT 1, EDIT 2, VOICE pages (engine pages too)</td><td>engines on the keys, INIT, CLEAN, OOPS</td></tr>
 <tr><td><kbd>FX</kbd></td><td>SENDS, SLICER, PEDAL, PEDAL MIX, DELAY, REVERB, CHORUS, DAMAGE</td><td>the live effects on the keys</td></tr>
-<tr><td><kbd>SCL</kbd></td><td>SCL, CHORD</td><td>any key sets the root</td></tr>
+<tr><td><kbd>SCL</kbd></td><td>SCL, CHORD, SPINE, SPINE 2 (the song's chords)</td><td>any key sets the root</td></tr>
 <tr><td><kbd>ENV</kbd>, <kbd>ARP</kbd></td><td>their pages</td><td></td></tr>
 <tr><td><kbd>REC</kbd></td><td>arms the track for recording</td><td>CLEAR, CLICK, COUNT-IN, click level</td></tr>
 <tr><td><kbd>PLAY</kbd></td><td>start / stop</td><td></td></tr>
@@ -315,6 +318,20 @@ press a key to change the root). Every press is different. MOOD picks what kind 
 </table></div>
 <p>The mood is not saved: the FM-1 starts with MACHINE.</p>
 
+<h2 id="spine">SPINE: the song's chords</h2>
+<p>Tap <kbd>SCL</kbd> until SPINE. It names the key your tracks are in and walks them through a progression of up to
+eight chords. K1 <b>ON</b>, K2 <b>KEY</b> (AUTO: as heard in the notes of the tracks that follow, or C to B), K3
+<b>BARS</b> a chord (1, 2 or 4), K4 <b>STEPS</b> (1 to 8). The next tap, SPINE 2: K1 <b>STEP</b>, K2 that step's
+<b>CHORD</b> (I to VII of the key), K3 <b>FOLLOW</b> (which tracks follow: 123 at first).</p>
+<p>A track that follows plays its notes moved to each chord's root, the nearest way up or down. With QNT on SEQ or
+SEQ+T the moved notes land on the track's scale; otherwise they move note for note. Drum kits and slices never follow.
+Nothing is written into the tracks: turn SPINE off and they play as before. The progression starts at the top of the
+song, on each PLAY.</p>
+<p>On both SPINE pages the keys play no notes: a key moves the chords live, by its distance from the key (the key
+itself: back). The screen shows the key, the chords as cards (the one playing lit) and the move.</p>
+<figure><img src="../shots/spine.png" alt="SPINE"><figcaption>SCL &gt; SPINE in A minor, the third chord playing.</figcaption></figure>
+<p>SPINE is saved with the project. The first chords are i VI iv v, i VI VII v.</p>
+
 <h2 id="perform">Live: the FX layer</h2>
 <p>Hold <kbd>FX</kbd> and tap a white key: its effect goes on for the whole mix and its cell lights. Tap it again: off.
 <kbd>OCT−</kbd> with FX held turns every effect off. Black keys mute tracks. K1-K4 are macros: FILTER, CRUSH, THROW,
@@ -323,16 +340,20 @@ held, set MENU &gt; CONTROL &gt; FX LATCH to OFF.</p>
 <figure><img src="../shots/perform_held.png" alt="FX layer"><figcaption>FX held.</figcaption></figure>
 <div class="tw"><table>
 <tr><th>Key</th><th>Effect</th><th>Key</th><th>Effect</th></tr>
-<tr><td>F3</td><td>repeat 1/8</td><td>G4</td><td>octave up (shimmer)</td></tr>
-<tr><td>G3</td><td>repeat 1/16</td><td>A4</td><td>octave down</td></tr>
-<tr><td>A3</td><td>repeat 1/32</td><td>B4</td><td>FLANGER</td></tr>
-<tr><td>B3</td><td>reverse</td><td>C5</td><td>PHASER</td></tr>
-<tr><td>C4</td><td>low-pass sweep</td><td>D5</td><td>REV THROW: every reverb send full</td></tr>
-<tr><td>D4</td><td>high-pass sweep</td><td>E5</td><td>ECHO THROW: every delay send full</td></tr>
-<tr><td>E4</td><td>TAPE STOP</td><td>F5</td><td>ROLL (from Glitchbox): a roll that speeds up</td></tr>
-<tr><td>F4</td><td>FREEZE</td><td>G5</td><td>GATE 1/32 (from Glitchbox)</td></tr>
+<tr><td>F3</td><td>repeat 1/8</td><td>G4</td><td>PRESS: the mix pumped on every quarter and driven</td></tr>
+<tr><td>G3</td><td>repeat 1/16</td><td>A4</td><td>PISTON: the mix chopped, faster the longer it is held</td></tr>
+<tr><td>A3</td><td>reverse</td><td>B4</td><td>BUILD: a high-pass rising over two bars, the full mix back the moment you let go</td></tr>
+<tr><td>B3</td><td>TAPE STOP</td><td>C5</td><td>TUNNEL: the mix darkened and sent into the song's delay and reverb</td></tr>
+<tr><td>C4</td><td>FREEZE</td><td>D5</td><td>SHREDDER: the last beat's 1/16s repeated, cut up wilder over two bars</td></tr>
+<tr><td>D4</td><td>ECHO THROW: every delay send full</td><td>E5</td><td>BLACKOUT: the power fails, the mix slows and darkens to a hum</td></tr>
+<tr><td>E4</td><td>ROLL (from Glitchbox): a roll that speeds up</td><td>F5</td><td>SHORTWAVE: the mix in a narrow, drifting radio band</td></tr>
+<tr><td>F4</td><td>GATE 1/32 (from Glitchbox)</td><td>G5</td><td>CORRODE: fewer samples and levels, crackle, worse the longer it is held</td></tr>
 </table></div>
-<p>Any key can hold any effect: hold the key in the layer and turn PRESETS. CRUSH SWEEP and RANDOM are there too.</p>
+<p>G4 to G5 are KRIECHSTROM's own, each at its own pace: PRESS and SHORTWAVE are there at once, the rest grow while
+the key is held. Let go and each eases back on the next 1/16 (BUILD at once). SHREDDER is mono and needs 61 BPM or
+more. TUNNEL's tail is the song's own delay and reverb: with DLY MIX and the reverb at 0 it has none.</p>
+<p>Any key can hold any effect: hold the key in the layer and turn PRESETS. Repeat 1/32, the low-pass and high-pass
+sweeps, octave up and down, FLANGER, PHASER, REV THROW, CRUSH SWEEP and RANDOM are there too.</p>
 
 <h2 id="glo">Mutes, solos, fills, songs</h2>
 <p>Hold <kbd>GLO</kbd>: black keys F#3-C#4 mute tracks 1-4, white keys F3-B3 solo while held, C4 unmutes all,

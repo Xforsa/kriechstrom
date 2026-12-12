@@ -47,6 +47,11 @@ needed.
   bar's last beat, down to an octave)
 - **SPLICE**: the tape of the whole mix cut and glued back wrong on the sixteenths (repeats, reverses, misplaced pieces,
   half speed, dropouts), one knob
+- **SPINE** (SCL > SPINE): names the key (by the notes, or as set) and walks a progression of up to eight chords, a
+  chord each 1, 2 or 4 bars; the tracks that follow play their notes moved to each chord, on their scale with QNT SEQ;
+  the keys move the chords live; nothing is written into the tracks
+- eight live effects of its own on the FX keys G4-G5, each at its own pace: PRESS, PISTON, BUILD, TUNNEL, SHREDDER,
+  BLACKOUT, SHORTWAVE, CORRODE
 - MUFF, BASS and SMASH pedals, ROLL and GATE live effects (from Glitchbox)
 - power-on sounds and patterns that play when PLAY is pressed
 - the STROM theme (black and red), large values and hints on screen, effects that toggle with a tap

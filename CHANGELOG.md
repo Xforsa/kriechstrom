@@ -5,6 +5,26 @@ versions are `X.Y`; the package identity is `FM-1_57810002` for every release si
 
 ## [Unreleased]
 
+## [0.6] - 2026-12-12
+
+### Added
+- SPINE (SCL > SPINE, SPINE 2): names the key the tracks are in (AUTO, from the notes of the tracks that follow, or
+  as set) and walks a progression of up to eight chords (I to VII of the key), a chord each 1, 2 or 4 bars, from the
+  top of the song; the tracks that follow (FOLLOW, 123 at first) play their notes moved to each chord's root the
+  nearest way, onto their scale when QNT is SEQ or SEQ+T; drum kits and slices never follow; on its pages the keys
+  play no notes and move the chords live; nothing is written into the tracks; saved with the project in three words
+  of the globals no firmware reads, so a project before has SPINE off
+- eight live effects of its own on the FX layer, each at its own pace: PRESS (the mix pumped on the quarters and
+  driven), PISTON (chopped, faster the longer it is held), BUILD (a high-pass rising over two bars, the full mix back
+  at once), TUNNEL (darkened and sent into the song's delay and reverb, its tail rings out), SHREDDER (the last beat's
+  1/16s repeated, cut up wilder over two bars; mono, from 61 BPM), BLACKOUT (the power fails: slower, darker, down to
+  a hum), SHORTWAVE (a narrow drifting radio band), CORRODE (fewer samples and levels, crackle)
+
+### Changed
+- the FX keys' default map: F3 repeat 1/8, G3 1/16, A3 reverse, B3 TAPE STOP, C4 FREEZE, D4 ECHO THROW, E4 ROLL,
+  F4 GATE, G4-G5 the eight new ones; repeat 1/32, the filter sweeps, the octaves, FLANGER, PHASER and REV THROW are a
+  PRESETS turn away on any key (a map set by hand stays as it is)
+
 ## [0.5.2] - 2026-11-20
 
 ### Fixed

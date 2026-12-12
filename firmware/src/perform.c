@@ -56,14 +56,18 @@
 enum { PF_R8, PF_R16, PF_R32, PF_REV, PF_LPF, PF_HPF, PF_TAPE, PF_FRZ, PF_OUP, PF_ODN, PF_FLG, PF_PHS,
        PF_RTHR, PF_ETHR,                      /* 1.5.1: REV THROW, ECHO THROW */
        PF_ROLL, PF_GATE, PF_CRSW, PF_RAND,    /* Glitchbox: ROLL, GATE, CRSH SWP, RANDOM */
+       PF_PRESS, PF_PISTN, PF_BUILD, PF_TUNL,  /* KRIECHSTROM (krst_punch.c): PRESS, PISTON, BUILD, TUNNEL, */
+       PF_SHRD, PF_BLKO, PF_SWAV, PF_CORR,    /* SHREDDER, BLACKOUT, SHORTWAVE, CORRODE */
        PF_M1, PF_N = PF_M1 + NTRK };
+#define PN_N 8u                               /* (KRIECHSTROM's, from PF_PRESS) */
 #define PF_NFX PF_M1                          /* the effects a white key can hold */
 #define PF_KEYS 16u                           /* the white keys F3 .. G5 */
 #define PF_BIT(e) (1u << (e))
 #define PF_REPEAT 0x7u                                         /* the three REPEAT rates */
-#define PF_Q (PF_REPEAT | PF_BIT(PF_REV) | PF_BIT(PF_ROLL))   /* start on the 1/16 */
+#define PF_Q (PF_REPEAT | PF_BIT(PF_REV) | PF_BIT(PF_ROLL) | PF_BIT(PF_SHRD))   /* start on the 1/16 */
 #define PF_HARM (PF_BIT(PF_OUP) | PF_BIT(PF_ODN))
-#define PF_BUF (PF_REPEAT | PF_BIT(PF_REV) | PF_BIT(PF_TAPE) | PF_BIT(PF_FRZ) | PF_HARM | PF_BIT(PF_ROLL))
+#define PF_BUF (PF_REPEAT | PF_BIT(PF_REV) | PF_BIT(PF_TAPE) | PF_BIT(PF_FRZ) | PF_HARM | PF_BIT(PF_ROLL) | \
+                PF_BIT(PF_SHRD) | PF_BIT(PF_BLKO))
 #define PF_MUTE (((1u << NTRK) - 1u) << PF_M1)
 #define PF_MOD (PF_BIT(PF_FLG) | PF_BIT(PF_PHS))   /* FLANGER, PHASER: their own stages after CRUSH */
 #define PB_FRAMES (NTRK * SL_LEN / 2u)        /* stereo frames in sl_buf: 8192, 371 ms at 22.05 kHz */
@@ -76,7 +80,7 @@ enum { PF_R8, PF_R16, PF_R32, PF_REV, PF_LPF, PF_HPF, PF_TAPE, PF_FRZ, PF_OUP, P
 #define HB_FB 269                             /* .. KNOB 4 (0 .. 100) -> the shimmer, Q15: 0 .. 0.82 */
 #define PF_TOP (63 << 8)                      /* filter cutoff index, Q8 (PF_SVF): the LPF's open end */
 #define PF_LOW (14 << 8)                      /* .. the LPF sweep's end, the HPF sweep's (and K1's) top */
-enum { BM_NONE, BM_LOOP, BM_TAPE, BM_FRZ, BM_HARM };
+enum { BM_NONE, BM_LOOP, BM_TAPE, BM_FRZ, BM_HARM, BM_SHRED, BM_BLACK };   /* (the last two: krst_punch.c) */
 #define FL_LEN 356u                           /* FLANGER: its line's frames (8.1 ms: FL_MAX + 2) */
 #define FL_MIN 22u                            /* .. the delay's sweep, samples: 0.5 .. 8 ms */
 #define FL_MAX 353u
@@ -90,12 +94,14 @@ enum { BM_NONE, BM_LOOP, BM_TAPE, BM_FRZ, BM_HARM };
 
 /* the white keys' effects by default (1.1.5's ten, then FLANGER and PHASER, 1.5.1's REV THROW and ECHO THROW on D5
  * and E5; PF_N: none) */
-static const uint8_t PF_DEF[PF_KEYS] = {PF_R8, PF_R16, PF_R32, PF_REV, PF_LPF, PF_HPF, PF_TAPE, PF_FRZ, PF_OUP, PF_ODN,
-                                        PF_FLG, PF_PHS, PF_RTHR, PF_ETHR, PF_ROLL, PF_GATE};
-                                        /* (KRIECHSTROM: Felucca's 14, then Glitchbox's ROLL on F5 and GATE 1/32 on G5, the
-                                         * keys Felucca leaves empty; CRUSH SWEEP and RANDOM: any key, with PRESETS) */
-static volatile uint8_t perf_map[PF_KEYS] = {PF_R8, PF_R16, PF_R32, PF_REV, PF_LPF, PF_HPF, PF_TAPE, PF_FRZ, PF_OUP,
-                                             PF_ODN, PF_FLG, PF_PHS, PF_RTHR, PF_ETHR, PF_ROLL, PF_GATE};
+static const uint8_t PF_DEF[PF_KEYS] = {PF_R8, PF_R16, PF_REV, PF_TAPE, PF_FRZ, PF_ETHR, PF_ROLL, PF_GATE,
+                                        PF_PRESS, PF_PISTN, PF_BUILD, PF_TUNL, PF_SHRD, PF_BLKO, PF_SWAV, PF_CORR};
+                                        /* (KRIECHSTROM 0.6: F3 .. F4 eight of Felucca's and Glitchbox's, G4 .. G5 its own
+                                         * eight; REPEAT 1/32, LPF, HPF, OCT UP / DN, FLANGER, PHASER, REV THROW, CRUSH
+                                         * SWEEP and RANDOM: any key, with PRESETS. A key the map leaves at its default
+                                         * (stored 0) takes the new one) */
+static volatile uint8_t perf_map[PF_KEYS] = {PF_R8, PF_R16, PF_REV, PF_TAPE, PF_FRZ, PF_ETHR, PF_ROLL, PF_GATE,
+                                             PF_PRESS, PF_PISTN, PF_BUILD, PF_TUNL, PF_SHRD, PF_BLKO, PF_SWAV, PF_CORR};
                                       /* main: white key p's effect (PF_N none), from the settings (ui_layer.c) */
 static volatile uint8_t perf_remap;   /* main: perf_map changed (seq.c: a key held takes its new effect) */
 
@@ -167,6 +173,13 @@ static struct {
 } pf = {.src = PF_N, .next = PF_N, .lc = PF_TOP, .mg = {32768, 32768, 32768, 32768}, .rpick = PF_N};
 
 static int16_t fl_buf[FL_LEN][2];      /* FLANGER's line: L R, at half the level (headroom) */
+/* KRIECHSTROM's eight (krst_punch.c, included after PHASER) */
+static void pn_begin(uint32_t act, uint32_t n);
+static int pn_busy(void);
+static void perf_tunnel(int32_t *ml, int32_t *mr, int32_t *sd, int32_t *sr, uint32_t n);
+static void pn_buf_start(uint32_t e);
+static int pn_shred(int32_t l, int32_t r, int32_t *y);
+static void pn_black(int32_t l, int32_t r, int32_t *yl, int32_t *yr);
 
 /* the key map in the settings (ui_layer.c: favorites.factory[15][14..23]): white key p's code in 5 bits from bit 5p
  * of b: 0 its default (PF_DEF), 1 none, 2 + e effect e (an unknown code, a later firmware's effect: the default) */
@@ -200,6 +213,8 @@ static uint32_t perf_avail(void)
             m &= ~PF_BIT(e);
     if (b > PB_MAX * 2u)                            /* ROLL starts as a 1/8 */
         m &= ~PF_BIT(PF_ROLL);
+    if (b > 43690u)                                 /* SHREDDER: two 1/16s behind the one written (61 BPM) */
+        m &= ~PF_BIT(PF_SHRD);
     return m;
 }
 
@@ -269,6 +284,8 @@ static void perf_buf_start(uint32_t e)
         pf.hph = 0;
         pf.hinc = e == PF_OUP ? 0u - (1u << 21) : 1u << 20;   /* the delay: -1 / +0.5 sample a sample */
         pf.hfb = 0;
+    } else if (e == PF_SHRD || e == PF_BLKO) {     /* KRIECHSTROM: SHREDDER, BLACKOUT */
+        pn_buf_start(e);
     } else if (e == PF_FRZ) {
         pf.mode = BM_FRZ;
         pf.gp[0] = 0;
@@ -326,7 +343,7 @@ static __attribute__((noinline)) int perf_begin(uint32_t n)
         pf.rarm = 0;
         pf.rpick = PF_N;
     }
-    if (!held && !pf.busy && !(perf_k[0] | perf_k[1] | perf_k[2])) {   /* idle: the clock only */
+    if (!held && !pf.busy && !(perf_k[0] | perf_k[1] | perf_k[2])) {   /* idle: the clock only (pf.busy: what fades) */
         pf.ph += n;
         pf.sync = 0;
         perf_act = 0;
@@ -362,6 +379,7 @@ static __attribute__((noinline)) int perf_begin(uint32_t n)
         pf.act |= q;
     }
     perf_act = pf.act;
+    pn_begin(pf.act, n);                            /* KRIECHSTROM's eight: their levels, how far they have grown */
     /* the filters: LPF from open down over a bar while its key is held, KNOB 1 left; HPF up, KNOB 1 right */
     m = perf_k[0];
     {
@@ -430,11 +448,11 @@ static __attribute__((noinline)) void perf_mute_sd(uint32_t k, int32_t *b, int32
 }
 
 /* before the buses: THROW (KNOB 3) adds the dry mix to the delay and reverb sends */
-static __attribute__((noinline)) void perf_pre(const int32_t *ml, const int32_t *mr, int32_t *sd, int32_t *sr,
-                                               uint32_t n)
+static __attribute__((noinline)) void perf_pre(int32_t *ml, int32_t *mr, int32_t *sd, int32_t *sr, uint32_t n)
 {
     uint32_t i;
     int32_t m = perf_k[2] * 327;
+    perf_tunnel(ml, mr, sd, sr, n);                 /* KRIECHSTROM: TUNNEL, the mix darker into the buses (held or fading) */
     for (i = 0; i < n; i++) {
         pf.td += clamp(m - pf.td, -SL_SLOPE, SL_SLOPE);
         if (pf.td) {
@@ -658,9 +676,20 @@ static inline void perf_buf(int32_t *pl, int32_t *pr)
     } else if (pf.mode == BM_HARM) {
         perf_harm(l, r, &yl, &yr);
         on = 2;                                     /* (KNOB 4 is the shimmer: the level stays full) */
+    } else if (pf.mode == BM_SHRED) {               /* KRIECHSTROM: SHREDDER, mono */
+        if (pn_shred(l, r, &yl)) {
+            yr = yl;
+            on = 1;
+        }
+    } else if (pf.mode == BM_BLACK) {               /* .. BLACKOUT (KNOB 4 does nothing: the power is the level) */
+        pn_black(l, r, &yl, &yr);
+        on = 2;
     }
     pf.tw = on && pf.src != PF_N ? on == 2 ? 32768 : 32768 - perf_k[3] * 327 : 0;
-    pf.w += clamp(pf.tw - pf.w, -SL_SLOPE, SL_SLOPE);
+    {
+        int32_t sl_ = pf.mode == BM_BLACK && !pf.tw ? 3 : SL_SLOPE;   /* (BLACKOUT let go: the power back over 250 ms) */
+        pf.w += clamp(pf.tw - pf.w, -sl_, sl_);
+    }
     if (pf.w) {
         *pl = pf_mix(l, yl, pf.w);
         *pr = pf_mix(r, yr, pf.w);
@@ -781,6 +810,8 @@ static __attribute__((noinline)) void perf_phaser(int32_t *bl, int32_t *br, uint
     }
 }
 
+#include "krst_punch.c"                       /* KRIECHSTROM: its eight (PRESS .. CORRODE) */
+
 /* after the master level: the buffer effect, LPF, HPF, CRUSH on l / r (stereo, Q15) */
 static __attribute__((noinline)) void perf_block(int32_t *bl, int32_t *br, uint32_t n)
 {
@@ -855,7 +886,9 @@ static __attribute__((noinline)) void perf_block(int32_t *bl, int32_t *br, uint3
         perf_flanger(bl, br, n);
     if ((pf.act & PF_BIT(PF_PHS)) || pf.pw)
         perf_phaser(bl, br, n);
-    pf.busy = pf.act || pf.mode != BM_NONE || pf.w || pf.la || pf.ha || pf.cw || pf.td || pf.mute || pf.fw || pf.pw || pf.thr ||
+    if (pn.on & ~(1u << (PF_TUNL - PF_PRESS)) & ~(3u << (PF_SHRD - PF_PRESS)))
+        perf_punch(bl, br, n);                      /* KRIECHSTROM: PRESS PISTON BUILD SHORTWAVE CORRODE */
+    pf.busy = pn_busy() || pf.act || pf.mode != BM_NONE || pf.w || pf.la || pf.ha || pf.cw || pf.td || pf.mute || pf.fw || pf.pw || pf.thr ||
               pf.gc ||
               pf.fn || perf_k[0] || perf_k[1] || perf_k[2];
 }

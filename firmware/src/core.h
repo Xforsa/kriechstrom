@@ -129,7 +129,18 @@ enum {                          /* global parameters */
  * no load reads (project.c PROJ_HAUNT: 0x4000 marks it, so a project before has it off) */
 #define G_HAUNT (G_COUNT + 5)
 #define G_HAMT (G_COUNT + 6)
-#define G_ALL (G_COUNT + 7)
+/* .. and SPINE (krst_spine.c: the key, a progression of up to eight chords, the tracks that follow it): ON, KEY (AUTO, C
+ * .. B), BARS a step (1 2 4), STEPS, FOLLOW (a bit a track), the step SPINE 2 shows (not stored), the eight chords (the
+ * key's degrees I .. VII). In the project in the words of G_SYNC, G_INFO and G_MIDI, which no load reads (project.c
+ * PROJ_SPINE: 0x4000 marks them, so a project before has SPINE off) */
+#define G_SPON (G_COUNT + 7)
+#define G_SPKEY (G_COUNT + 8)
+#define G_SPBARS (G_COUNT + 9)
+#define G_SPLEN (G_COUNT + 10)
+#define G_SPFOL (G_COUNT + 11)
+#define G_SPSEL (G_COUNT + 12)
+#define G_SPC0 (G_COUNT + 13)
+#define G_ALL (G_COUNT + 21)
 
 /* stored parameters of an older layout -> today's P_* order. A store keeps np = the P_COUNT it was
  * written with; common parameters are only ever added just before P_E0, so the first np - 8 are
@@ -372,10 +383,11 @@ typedef struct track {
 _Static_assert(sizeof(track_t) % 16u == 0, "track_t: a multiple of 16 bytes (a cheap trk[] index on the target)");
 
 typedef struct {
-    int16_t g[G_ALL];                         /* (KRIECHSTROM: G_HISS, G_RES G_RKEY G_RCHD, G_SPLICE past G_COUNT) */
+    int16_t g[G_ALL];                         /* (KRIECHSTROM: G_HISS, G_RES .. G_HAMT, SPINE's past G_COUNT) */
     uint8_t playing, seq_mode;
     uint8_t grid;                /* 1: the keys are the DRUM grid (ui.c grid_on): only the lane keys play (seq.c);
-                                  * 2: NAME (ui_name.c): no key plays; 3: SONG, A..D are its (seq.c song_key) */
+                                  * 2: NAME (ui_name.c): no key plays; 3: SONG, A..D are its (seq.c song_key);
+                                  * 4: KRIECHSTROM's SPINE pages: a key moves the followers (krst_spine.c), none plays */
     uint8_t rec;                 /* live recording armed: bit per track */
     uint8_t sel;                 /* selected track 0..NTRK-1: keys, pages, editor */
     int8_t octave;

@@ -64,6 +64,12 @@ static const char *const N_ITYPE[] = {"OFF", "SOFT", "HARD", "FOLD", "FUZZ", "CR
 /* CRUSH: BITS 1..16 and RATE (the held sample's rate, fx.c INS_HOLD) over the range in 16 even parts (0-terminated) */
 static const char *const N_RKEY[] = {"C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"};   /* RESONATE */
 static const char *const N_RCHD[] = {"OCT", "5TH", "MIN", "MAJ", "SUS", "MIN7", "DIM", "CLST"};
+/* SPINE (krst_spine.c): the key (AUTO: as heard), the bars a step, who follows (the tracks' numbers), a step's chord */
+static const char *const N_SPKEY[] = {"AUTO", "C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"};
+static const char *const N_SPBARS[] = {"1", "2", "4"};
+static const char *const N_SPFOL[] = {"NONE", "1", "2", "12", "3", "13", "23", "123", "4", "14", "24", "124", "34", "134",
+                                      "234", "1234"};
+static const char *const N_SPDEG[] = {"I", "II", "III", "IV", "V", "VI", "VII"};
 static const char *const N_HAUNT[] = {"OFF", "SUCK", "DRAG"};   /* HAUNT (krst_haunt.c; 0.5's PRINT gone) */
 static const char *const N_ISRC[] = {"T1", "T2", "T3", "T4"};   /* KRIECHSTROM: INFCT's source, its MODE */
 static const char *const N_IMODE[] = {"GATE", "DUCK", "CRUSH", "FOLD", "RING", "VOX"};
@@ -255,6 +261,20 @@ static const param_desc_t GP[G_ALL] = {
     [G_SPLICE] = PD("AMT", F_PCT, 0, 127, 0),    /* KRIECHSTROM: SPLICE (krst_splice.c): how often the tape is cut */
     [G_HAUNT] = PE("MODE", N_HAUNT, 0),          /* KRIECHSTROM: HAUNT (krst_haunt.c): SUCK or DRAG, */
     [G_HAMT] = PD("AMT", F_PCT, 0, 127, 80),     /* .. how much */
+    [G_SPON] = PE("SPINE", N_ONOFF, 0),          /* KRIECHSTROM: SPINE (krst_spine.c): on, */
+    [G_SPKEY] = PE("KEY", N_SPKEY, 0),           /* .. the key, */
+    [G_SPBARS] = PE("BARS", N_SPBARS, 0),        /* .. the bars a step, */
+    [G_SPLEN] = PD("STEPS", F_INT, 1, 8, 4),     /* .. the steps, */
+    [G_SPFOL] = PE("FOLLOW", N_SPFOL, 7),        /* .. who follows (tracks 1 2 3: the drums on 4 never would), */
+    [G_SPSEL] = PD("STEP", F_INT, 1, 8, 1),      /* .. the step SPINE 2's CHORD sets, */
+    [G_SPC0] = PE("CHORD", N_SPDEG, 0),          /* .. and the chords: I VI IV V, I VI VII V */
+    [G_SPC0 + 1] = PE("CHORD", N_SPDEG, 5),
+    [G_SPC0 + 2] = PE("CHORD", N_SPDEG, 3),
+    [G_SPC0 + 3] = PE("CHORD", N_SPDEG, 4),
+    [G_SPC0 + 4] = PE("CHORD", N_SPDEG, 0),
+    [G_SPC0 + 5] = PE("CHORD", N_SPDEG, 5),
+    [G_SPC0 + 6] = PE("CHORD", N_SPDEG, 6),
+    [G_SPC0 + 7] = PE("CHORD", N_SPDEG, 4),
 };
 
 static const param_desc_t *track_desc(const track_t *t, uint32_t id)
@@ -482,7 +502,7 @@ enum { FAM_HOME, FAM_ENV, FAM_LFO, FAM_FX, FAM_SCL, FAM_EDIT, FAM_GLO, FAM_SAVE,
 enum { SC_TRACK, SC_GLOBAL, SC_ENGINE, SC_STEP, SC_TRK };   /* SC_TRK: the TRACKS page (ui_input.c tracks_edit) */
 enum { GR_NONE, GR_ADSR, GR_LFO, GR_STEPS, GR_ARP, GR_SCALE, GR_FX, GR_ROLL, GR_BROWSE, GR_SLOTS, GR_USER, GR_TRK,
        GR_SLCR, GR_MOD, GR_PATS, GR_SONG, GR_TOOLS, GR_CHORD, GR_SLICES, GR_EVENTS,
-       GR_FMOP, GR_FMOP2, GR_FMENV, GR_INS };   /* (GR_STEPS: SEQ TOOLS' knobs; GR_FMOP..: FM6's operator pages, ui_fm6op.c) */
+       GR_FMOP, GR_FMOP2, GR_FMENV, GR_INS, GR_SPINE, GR_SPINE2 };   /* (GR_SPINE..: KRIECHSTROM's SPINE pages) */   /* (GR_STEPS: SEQ TOOLS' knobs; GR_FMOP..: FM6's operator pages, ui_fm6op.c) */
 
 typedef struct {
     const char *title;
@@ -511,6 +531,8 @@ static const page_t PAGES[] = {
     {"HAUNT", FAM_FX, SC_GLOBAL, GR_NONE, {G_HAUNT, G_HAMT, 0xFF, 0xFF}},     /* KRIECHSTROM: the tape haunted */
     {"SCL", FAM_SCL, SC_TRACK, GR_SCALE, {P_ROOT, P_SCALE, P_QUANT, P_TRANS}},
     {"CHORD", FAM_SCL, SC_TRACK, GR_CHORD, {P_CHRD, P_VOIC, 0xFF, 0xFF}},   /* SCL again: the chord keys (chord.c) */
+    {"SPINE", FAM_SCL, SC_GLOBAL, GR_SPINE, {G_SPON, G_SPKEY, G_SPBARS, G_SPLEN}},   /* KRIECHSTROM: the song's chords */
+    {"SPINE 2", FAM_SCL, SC_GLOBAL, GR_SPINE2, {G_SPSEL, G_SPC0, G_SPFOL, 0xFF}},   /* .. a step's chord, who follows */
     {"EDIT 1", FAM_EDIT, SC_ENGINE, GR_NONE, {P_E0, P_E1, P_E2, P_E3}},
     {"EDIT 2", FAM_EDIT, SC_ENGINE, GR_NONE, {P_E4, P_E5, P_E6, P_E7}},
     {"FILTER", FAM_EDIT, SC_TRACK, GR_NONE, {P_FTYPE, P_E4, P_E5, P_E7}},   /* ANALOG only (1.5, #104): TYPE CUT RES KTR */
@@ -600,6 +622,8 @@ static const param_desc_t *page_desc(const page_t *pg, uint32_t slot, int16_t **
         return 0;
     }
     if (pg->scope == SC_GLOBAL) {
+        if (pg->graph == GR_SPINE2 && id == G_SPC0)   /* SPINE 2: CHORD is the chosen STEP's */
+            id += (uint32_t)clamp(song.g[G_SPSEL], 1, 8) - 1u;
         *valp = &song.g[id];
         return &GP[id];
     }

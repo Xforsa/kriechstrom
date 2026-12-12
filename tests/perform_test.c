@@ -915,9 +915,10 @@ static int test_map(void)
     memset(b, 0, sizeof b);
     for (p = 0; p < PF_KEYS; p++)                       /* all 0 (every setting before 1.2): the default */
         ok &= perf_map_of(b, p) == PF_DEF[p];
-    bad += check("map: settings of 0 (before 1.2) read as the default (1.1.5's ten, FLANGER, PHASER, the throws, ROLL, GATE)",
-                 ok && PF_DEF[10] == PF_FLG && PF_DEF[11] == PF_PHS && PF_DEF[12] == PF_RTHR && PF_DEF[13] == PF_ETHR &&
-                 PF_DEF[14] == PF_ROLL && PF_DEF[15] == PF_GATE && PF_DEF[0] == PF_R8);
+    bad += check("map: settings of 0 read as the default (KRIECHSTROM 0.6: 1/8 1/16 REV STOP FRZ ECHO ROLL GATE, then its own eight)",
+                 ok && PF_DEF[0] == PF_R8 && PF_DEF[1] == PF_R16 && PF_DEF[2] == PF_REV && PF_DEF[3] == PF_TAPE &&
+                 PF_DEF[4] == PF_FRZ && PF_DEF[5] == PF_ETHR && PF_DEF[6] == PF_ROLL && PF_DEF[7] == PF_GATE &&
+                 PF_DEF[8] == PF_PRESS && PF_DEF[11] == PF_TUNL && PF_DEF[15] == PF_CORR);
     ok = 1;
     for (p = 0; p < PF_KEYS; p++)                       /* any effect (or none) on any key, the others untouched */
         for (e = 0; e <= PF_NFX; e++) {
@@ -1015,15 +1016,15 @@ static int test_map(void)
         fm1_in.buttons = 0;
         kb_mask = perf_mask = 0;
     }
-    snprintf(what, sizeof what, "map: the default map on the keys: F3 .. A4 as 1.1.5, B4 FLANGER, C5 PHASER, D5 E5 REV / ECHO THROW, F5 ROLL, G5 GATE");
+    snprintf(what, sizeof what, "map: the default map on the keys: F3 .. F4 1/8 1/16 REV STOP FRZ ECHO ROLL GATE, G4 .. G5 PRESS .. CORRODE");
     {
         uint32_t k;
         ok = 1;
         for (k = 0; k < 27u; k++)
             if (!key_black(k))
                 ok &= perf_key(k) == (key_place(k) < PF_KEYS ? PF_DEF[key_place(k)] : PF_N);
-        ok &= perf_key(18) == PF_FLG && perf_key(19) == PF_PHS && perf_key(16) == PF_ODN && perf_key(21) == PF_RTHR &&
-              perf_key(23) == PF_ETHR && perf_key(24) == PF_ROLL && perf_key(26) == PF_GATE;   /* (KRIECHSTROM) */
+        ok &= perf_key(0) == PF_R8 && perf_key(9) == PF_ETHR && perf_key(12) == PF_GATE && perf_key(14) == PF_PRESS &&
+              perf_key(19) == PF_TUNL && perf_key(26) == PF_CORR;   /* (KRIECHSTROM 0.6) */
     }
     bad += check(what, ok);
     return bad;
@@ -1358,13 +1359,15 @@ static int test_throw(void)
         perf_map_put(m, 0, PF_RTHR);
         perf_map_put(m, 1, PF_ETHR);
         ok = (m[0] & 31u) == 14u && ((m[0] >> 5 | m[1] << 3) & 31u) == 15u && perf_map_of(m, 0) == PF_RTHR &&
-             perf_map_of(m, 1) == PF_ETHR && PF_NFX == 18 && PF_DEF[12] == PF_RTHR && PF_DEF[13] == PF_ETHR;
-        m[0] = (uint8_t)((m[0] & ~31u) | 20u);         /* code 20: a later firmware's effect -> the key's default
-                                                        * (KRIECHSTROM: 16..19 are Glitchbox's four) */
+             perf_map_of(m, 1) == PF_ETHR && PF_NFX == 26 && PF_DEF[5] == PF_ETHR;
+        m[0] = (uint8_t)((m[0] & ~31u) | 31u);         /* code 31: a later firmware's effect -> the key's default
+                                                        * (KRIECHSTROM: 16..19 Glitchbox's four, 20..27 its own eight) */
         ok &= perf_map_of(m, 0) == PF_DEF[0];
-        perf_map_put(m, 12, PF_RTHR);                   /* D5's default: code 0 */
-        ok &= perf_map_of(m, 12) == PF_RTHR && !(m[7] & 0xF0u) && !(m[8] & 1u);
-        bad += check("assignable: REV / ECHO THROW are codes 14 / 15 on any key, D5 / E5 by default; older codes as before", ok);
+        memset(m, 0, sizeof m);
+        perf_map_put(m, 5, PF_ETHR);                    /* D4's default: code 0 */
+        perf_map_put(m, 12, PF_RTHR);                   /* (D5's no longer: code 14) */
+        ok &= perf_map_of(m, 5) == PF_ETHR && perf_map_of(m, 12) == PF_RTHR && !m[3];
+        bad += check("assignable: REV / ECHO THROW are codes 14 / 15 on any key, ECHO on D4 by default; older codes as before", ok);
     }
     return bad;
 }

@@ -434,6 +434,37 @@ static void graph_chord(const track_t *t, uint16_t c)
                  !on ? T_RAISE : note % 12u == (uint32_t)r % 12u ? T_ACCENT : c, T_SURF);
     }
 }
+/* KRIECHSTROM: SPINE's pages (krst_spine.c): the key (as heard or set) and the keys' live move over the steps' cards,
+ * two rows of four: a step's degree, its chord's root under it; the step playing THEME, the rest RAISE, the steps past
+ * STEPS dim; SPINE 2: the STEP its CHORD sets framed ACCENT */
+static void graph_spine(uint16_t c)
+{
+    static const char *const RMAJ[7] = {"I", "ii", "iii", "IV", "V", "vi", "vii"};
+    static const char *const RMIN[7] = {"i", "ii", "III", "iv", "v", "VI", "VII"};
+    int32_t on = song.g[G_SPON], len = clamp(song.g[G_SPLEN], 1, 8), root = sp_root(), sel = clamp(song.g[G_SPSEL], 1, 8) - 1;
+    int32_t i, live = on ? sp_live : 0;
+    char b[16];
+    str_cpy(b, N_SPKEY[root + 1], sizeof b);
+    str_cpy(b + str_len(b), sp_minor ? " MINOR" : " MAJOR", sizeof b - str_len(b));
+    cv_text_on(14, 8, &AF_M, b, on ? T_TEXT : T_MID, T_SURF);
+    if (live) {                                       /* (the keys' move: KEYS +3) */
+        str_cpy(b, live > 0 ? "KEYS +" : "KEYS ", sizeof b);
+        fmt_int(b + str_len(b), live);
+        cv_text_r(226, 8 + AF_M.asc - AF_S.asc, &AF_S, b, T_ACCENT, T_SURF);
+    } else
+        cv_text_r(226, 8 + AF_M.asc - AF_S.asc, &AF_S, song.g[G_SPKEY] ? "AS SET" : "AS HEARD", T_MID, T_SURF);
+    for (i = 0; i < 8; i++) {
+        int32_t x = 12 + (i % 4) * 54, y = 40 + (i / 4) * 40, deg = clamp(song.g[G_SPC0 + i], 0, 6), used = i < len;
+        int32_t pl = on && used && i == sp_step, at = (root + sp_semis(deg) + live + 24) % 12;
+        uint16_t fill = pl ? c : T_RAISE, ink = pl ? T_SURF : used ? T_TEXT : T_DIM;
+        uint16_t under = cur_page()->graph == GR_SPINE2 && i == sel ? T_ACCENT : T_SURF;
+        if (under != T_SURF)
+            cv_rrect(x - 2, y - 2, 54, 38, 5, T_ACCENT, T_SURF);
+        cv_rrect(x, y, 50, 34, 4, fill, under);
+        cv_text_in(x, y + 3, 50, &AF_M, (sp_minor ? RMIN : RMAJ)[deg], ink, fill);
+        cv_text_in(x, y + 21, 50, &AF_S, N_SPKEY[at + 1], pl ? T_SURF : used && live && on ? T_ACCENT : T_MID, fill);
+    }
+}
 /* the four sends as faders under their cards: a RAISE slot, the THEME fill from the bottom, a cap */
 static void graph_fx(const track_t *t, uint16_t c)
 {
@@ -1238,6 +1269,10 @@ static uint32_t graph_signature(void)
     }
     if (pg->graph == GR_MOD)
         h ^= (mod_ui_slot + 1u) * 40503u;
+    if (pg->graph == GR_SPINE || pg->graph == GR_SPINE2) {   /* KRIECHSTROM: SPINE's settings, its step, the key, the move */
+        h = fnv(h, &song.g[G_SPON], (G_ALL - G_SPON) * sizeof song.g[0]);
+        h ^= (sp_step + 1u) * 40503u + (uint32_t)(sp_live + 13) * 7919u + (sp_key + 1u) * 104729u + sp_minor * 3571u;
+    }
     if (pg->graph == GR_SLCR && t->p[P_SLCR])        /* the SLICER's step playing */
         h ^= (sl[song.sel].idx + 1u) * 2654435761u;
     if (pg->graph == GR_SLOTS) {                     /* (a checksum over each slot) */
@@ -2348,6 +2383,11 @@ static void draw_graph(void)
         case GR_TOOLS:
             cv_oy = 0;
             panel_note("TURN TO PICK", "[OCT+] CONFIRM", 0);
+            break;
+        case GR_SPINE:                                /* KRIECHSTROM */
+        case GR_SPINE2:
+            cv_oy = 0;
+            graph_spine(c);
             break;
 #if FELUCCA_SLICE
         case GR_SLICES:

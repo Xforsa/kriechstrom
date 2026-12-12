@@ -399,6 +399,14 @@ if [ -f build/gen/felucca_tables.h ]; then
     $CC -O2 -w -Ibuild/gen -Ifirmware/src -o "$OUT/krst_splice_test" tests/krst_splice_test.c -lm
     run "KRIECHSTROM SPLICE: off bit for bit, pieces by AMT (never on a bar's first), every kind, the same cut each time, stored, the page" \
         "$OUT/krst_splice_test"
+    $CC -O2 -w -Ibuild/gen -Ifirmware/src -o "$OUT/krst_punch_test" tests/krst_punch_test.c -lm
+    mkdir -p build/punch_demo
+    run "KRIECHSTROM FX keys PRESS .. CORRODE: each in at its pace, no louder, no clicks, the dry back, TUNNEL's tail, SHREDDER mono, BLACKOUT, demo" \
+        "$OUT/krst_punch_test" build/punch_demo
+    $CC -O2 -w -Ibuild/gen -Ifirmware/src -o "$OUT/krst_spine_test" tests/krst_spine_test.c -lm
+    mkdir -p build/spine_demo
+    run "KRIECHSTROM SPINE: off and no follower bit for bit, the chords by the bar (BARS, STEPS), the keys' move, QNT SEQ, drums never, the key heard, stored, the pages" \
+        "$OUT/krst_spine_test" build/spine_demo
     $CC -O2 -w -Ibuild/gen -Ifirmware/src -o "$OUT/krst_haunt_test" tests/krst_haunt_test.c -lm
     run "KRIECHSTROM HAUNT: off bit for bit, PRINT the mix three beats back, SUCK before the hits, DRAG in the bars' last beats, stored, the page" \
         "$OUT/krst_haunt_test"

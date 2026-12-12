@@ -577,6 +577,8 @@ static void fx_buses(const int32_t *cho_in, const int32_t *dly_in, const int32_t
     if (pf.ew1 && fb < THR_FB)
         fb += mulq16(THR_FB - fb, (uint32_t)pf.ew1 << 1);   /* ECHO THROW (perform.c): more feedback while held, 0.7
                                                              * at most (the loop's gain below 1: it never runs away) */
+    if (pn.lv[PF_TUNL - PF_PRESS] && fb < THR_FB)    /* KRIECHSTROM: TUNNEL too (krst_punch.c) */
+        fb += mulq16(THR_FB - fb, (uint32_t)pn_tunnel_fb() << 1);
     for (i = 0; i < n; i++) {
         int32_t y = 0, x, r;
         /* chorus: modulated short delay, 5..15 ms */

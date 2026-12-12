@@ -179,6 +179,10 @@ _Static_assert(sizeof(project_v5_t) == 3352u && sizeof(project_v6_t) == 3388u, "
 #define PROJ_SPLICE 0x4000
 /* .. HAUNT (core.h G_HAUNT, G_HAMT): G_LOAD's word the same way, 0x4000 | MODE | AMT << 2 (G_LOAD, a button too) */
 #define PROJ_HAUNT 0x4000
+/* .. SPINE (core.h G_SPON ..): three words no load reads, each 0x4000 | 14 bits: G_SYNC's ON | KEY << 1 | BARS << 5 |
+ * STEPS - 1 << 7 | FOLLOW << 10, G_INFO's the chords 1..4 and G_MIDI's 5..8, three bits each (a project before: none
+ * marked, SPINE off and its defaults) */
+#define PROJ_SPINE 0x4000
 typedef union { uint32_t align; uint8_t raw[PROJ_STORE_SIZE]; } project_store_t;
 _Static_assert(G_COUNT == 27u, "FUN7 globals retain original IDs");
 _Static_assert(sizeof(project_store_t) == 3840u && PROJ_STORE_V7 == sizeof(project_v6_t), "FUN10 / FUN7 sizes");
@@ -887,6 +891,12 @@ static void project_capture(project_t *p)
         p->g[i] = song.g[i];
     p->g[G_SAVE] = (int16_t)(PROJ_SPLICE | clamp(song.g[G_SPLICE], 0, 127));   /* (KRIECHSTROM) */
     p->g[G_LOAD] = (int16_t)(PROJ_HAUNT | clamp(song.g[G_HAUNT], 0, 2) | clamp(song.g[G_HAMT], 0, 127) << 2);
+    p->g[G_SYNC] = (int16_t)(PROJ_SPINE | clamp(song.g[G_SPON], 0, 1) | clamp(song.g[G_SPKEY], 0, 12) << 1 |
+                             clamp(song.g[G_SPBARS], 0, 2) << 5 | (clamp(song.g[G_SPLEN], 1, 8) - 1) << 7 |
+                             clamp(song.g[G_SPFOL], 0, 15) << 10);
+    p->g[G_INFO] = p->g[G_MIDI] = PROJ_SPINE;
+    for (i = 0; i < 8u; i++)
+        p->g[i < 4u ? G_INFO : G_MIDI] |= (int16_t)(clamp(song.g[G_SPC0 + i], 0, 6) << (3u * (i % 4u)));
     p->sel = song.sel;
     p->parts = NPART;
     p->phys = PROJ_PHYS;
@@ -1113,6 +1123,18 @@ static int project_restore_runtime(const project_t *input)
     song.g[G_SPLICE] = (int16_t)(p->g[G_SAVE] & PROJ_SPLICE ? p->g[G_SAVE] & 127 : 0);
     song.g[G_HAUNT] = (int16_t)(p->g[G_LOAD] & PROJ_HAUNT ? clamp(p->g[G_LOAD] & 3, 0, 2) : 0);   /* (a project before: off) */
     song.g[G_HAMT] = (int16_t)(p->g[G_LOAD] & PROJ_HAUNT ? (p->g[G_LOAD] >> 2) & 127 : GP[G_HAMT].def);
+    {   /* SPINE (a project before: off, the defaults) */
+        int32_t w = p->g[G_SYNC] & PROJ_SPINE ? p->g[G_SYNC] : -1;
+        song.g[G_SPON] = (int16_t)(w >= 0 ? w & 1 : 0);
+        song.g[G_SPKEY] = (int16_t)(w >= 0 ? clamp(w >> 1 & 15, 0, 12) : 0);
+        song.g[G_SPBARS] = (int16_t)(w >= 0 ? clamp(w >> 5 & 3, 0, 2) : 0);
+        song.g[G_SPLEN] = (int16_t)(w >= 0 ? (w >> 7 & 7) + 1 : GP[G_SPLEN].def);
+        song.g[G_SPFOL] = (int16_t)(w >= 0 ? w >> 10 & 15 : GP[G_SPFOL].def);
+        for (i = 0; i < 8u; i++) {
+            int32_t c = p->g[i < 4u ? G_INFO : G_MIDI];
+            song.g[G_SPC0 + i] = (int16_t)(c & PROJ_SPINE ? clamp(c >> (3u * (i % 4u)) & 7, 0, 6) : GP[G_SPC0 + i].def);
+        }
+    }
     midi_route = MIDI_ROUTE_AGAIN;                      /* (events_block: what the channels no longer hear let go) */
     for (k = 0; k < NTRK; k++) {
         track_t *t = &trk[k];
@@ -1398,6 +1420,8 @@ static uint32_t autosave_sig(void)
     h = as_mix(h, song.mch, sizeof song.mch);           /* (1.5.5: MIDI IN TRACK's channels, the project's) */
     h = as_mix(h, &song.g[G_HISS], sizeof song.g[G_HISS]);   /* (KRIECHSTROM) */
     h = as_mix(h, &song.g[G_RES], 6u * sizeof song.g[G_RES]);   /* (G_RES G_RKEY G_RCHD G_SPLICE G_HAUNT G_HAMT) */
+    h = as_mix(h, &song.g[G_SPON], 5u * sizeof song.g[G_SPON]);   /* (SPINE's, but its STEP: the page's) */
+    h = as_mix(h, &song.g[G_SPC0], 8u * sizeof song.g[G_SPC0]);
     h = as_mix(h, &motion, sizeof motion);
     h = as_mix(h, &chain_config, sizeof chain_config);
     return as_mix(h, proj_name, sizeof proj_name);

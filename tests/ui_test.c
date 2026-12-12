@@ -3298,7 +3298,7 @@ static int test_layer(void)
         memcpy(before, TSEL->step, sizeof before);
         btn_down(B_FX); key_down(white(2)); frame();
         ok = ui.layer == LAYER_FX && !gates() && mo_w == mo && (kb_layer >> white(2)) & 1u &&
-             (perf_held & PF_BIT(PF_R32));                    /* white key 3 (A3): REPEAT 1/32 */
+             (perf_held & PF_BIT(PF_REV));                    /* white key 3 (A3): REVERSE (KRIECHSTROM's map) */
         for (i = 0; i < 40u; i++) events_block(CTL);
         ok &= !memcmp(before, TSEL->step, sizeof before) && ui.cursor == cur;
         bad += check("FX + a key: the map at once; no voice, no MIDI, no recording, no step written", ok);
@@ -3310,17 +3310,20 @@ static int test_layer(void)
     song.playing = 0; song.rec = 0;
     /* FX let go first: the effect stays with its key, the map too; a key pressed now is a note */
     ui_power_on();
-    btn_down(B_FX); key_down(white(4)); frame();          /* white key 5 (C4): LPF */
+    btn_down(B_FX); key_down(white(4)); frame();          /* white key 5 (C4): FREEZE (KRIECHSTROM's map) */
     btn_up(B_FX); frame();
-    ok = (perf_held & PF_BIT(PF_LPF)) && ui.layer == LAYER_FX;
+    ok = (perf_held & PF_BIT(PF_FRZ)) && ui.layer == LAYER_FX;
     key_down(white(0)); frame();
     ok &= gates() > 0 && !((kb_layer >> white(0)) & 1u);
     key_up(white(0)); key_up(white(4)); frame();
     bad += check("FX let go first: the key holds its effect and the map; a new key is a note", ok && !ui.layer && !perf_held);
     /* OCT UP (G4) and OCT DN (A4), the 9th and 10th white keys: held effects, silent; KNOB 4 the shimmer while
-     * held, back to 0 with FX; B4 on does nothing */
+     * held, back to 0 with FX; B4 on does nothing (KRIECHSTROM: Felucca's keys for them, assigned) */
     ui_power_on();
     usb.config = 1; mo = mo_w;
+    perf_map_put(fx_keys, 8, PF_OUP); perf_map_put(fx_keys, 9, PF_ODN); perf_map_put(fx_keys, 10, PF_FLG);
+    perf_map_put(fx_keys, 12, PF_RTHR); perf_map_put(fx_keys, 14, PF_ROLL);
+    frame();
     btn_down(B_FX); key_down(white(8)); frame();
     ok = ui.layer == LAYER_FX && !gates() && mo_w == mo && perf_held == PF_BIT(PF_OUP);
     perf_begin(CTL);                                    /* (an audio block: OCT UP runs, KNOB 4 is SHIMR) */
@@ -3337,6 +3340,8 @@ static int test_layer(void)
     key_up(white(14)); btn_up(B_FX); frame();
     bad += check("FX + G4 / A4: OCT UP / OCT DN held, silent, no MIDI; KNOB 4 turns; B4 FLANGER, D5 REV THROW, F5 ROLL; FX let go: K4 0",
                  ok && !perf_held && !ui.layer && !perf_k[3] && mo_w == mo);
+    memset(fx_keys, 0, 10);
+    frame();
     /* REVERB > TYPE (FX family, global): ROOM / SPRING / HALL on KNOB 1 (HALL at power-on since 1.2), kept by a
      * project */
     ui_power_on();
@@ -3465,8 +3470,8 @@ static int test_layer(void)
         ok &= ((a ^ b2) >> key_at(1, 0)) & 1u && !((a | b2) >> key_at(1, 4) & 1u);   /* a mute breathes, a spare black dark */
         song.g[G_BPM] = 72;
         a = leds_at(0); b2 = leds_at(250);
-        ok &= !((a | b2) >> white(0) & 1u) && !((a | b2) >> white(3) & 1u);   /* 1/8, REVERSE: too long at 72 */
-        ok &= ((a ^ b2) >> white(2)) & 1u;                            /* 1/32 still blinks */
+        ok &= !((a | b2) >> white(0) & 1u) && !((a | b2) >> white(2) & 1u);   /* 1/8, REVERSE: too long at 72 */
+        ok &= ((a ^ b2) >> white(3)) & 1u;                            /* TAPE still blinks */
         song.g[G_BPM] = 120;
     }
     key_up(white(1)); btn_up(B_FX); frame();
@@ -7211,10 +7216,10 @@ static int test_layer_lock(void)
     ui_power_on();
     go_title("ENV"); frame();
     press(B_FX); press(B_FX); frames(100);
-    key_down(white(4)); frame();                        /* C4: LPF while held */
-    ok = (perf_held & PF_BIT(PF_LPF)) && !gates();
+    key_down(white(4)); frame();                        /* C4: FREEZE while held */
+    ok = (perf_held & PF_BIT(PF_FRZ)) && !gates();
     key_up(white(4)); frame();
-    ok &= !(perf_held & PF_BIT(PF_LPF));
+    ok &= !(perf_held & PF_BIT(PF_FRZ));
     turn(EN_K2, 20);
     ok &= perf_k[1] == 20;
     press(B_FX); frames(16);
@@ -7564,37 +7569,32 @@ static int test_fx_map(void)
     frame();
     for (ok = 1, p = 0; p < PF_KEYS; p++)
         ok &= perf_map[p] == PF_DEF[p];
-    bad += check("FX map: settings of 0 (before 1.2) are the default: 1.1.5's ten keys, B4 FLANGER, C5 PHASER, D5 E5 the throws", ok);
+    bad += check("FX map: settings of 0 (before 1.2) are the default: KRIECHSTROM's, B4 BUILD", ok);
     snd = TSEL->preset | (uint32_t)TSEL->eng_req << 8;
     btn_down(B_FX); key_down(b4); frame();
-    ok = perf_held == PF_BIT(PF_FLG) && ui.layer == LAYER_FX;
+    ok = perf_held == PF_BIT(PF_BUILD) && ui.layer == LAYER_FX;
     turn(EN_PRESET, 1); keyboard_block();               /* (keyboard_block: the ISR's next block) */
-    ok &= perf_map[10] == PF_PHS && perf_held == PF_BIT(PF_PHS) && msg_is("B4 PHASER");
-    turn(EN_PRESET, 1); keyboard_block();               /* 1.5.1: the throws, after PHASER */
-    ok &= perf_map[10] == PF_RTHR && perf_held == PF_BIT(PF_RTHR) && msg_is("B4 REV THROW");
-    turn(EN_PRESET, 1); keyboard_block();
-    ok &= perf_map[10] == PF_ETHR && perf_held == PF_BIT(PF_ETHR) && msg_is("B4 ECHO THROW");
-    turn(EN_PRESET, 1); turn(EN_PRESET, 1); turn(EN_PRESET, 1); turn(EN_PRESET, 1);   /* KRIECHSTROM: Glitchbox's ROLL */
-    keyboard_block();                                   /* GATE CRUSH SWEEP RANDOM */
-    ok &= perf_map[10] == PF_RAND && perf_held == PF_BIT(PF_RAND) && msg_is("B4 RANDOM");
+    ok &= perf_map[10] == PF_TUNL && perf_held == PF_BIT(PF_TUNL) && msg_is("B4 TUNNEL");
+    turn(EN_PRESET, 1); turn(EN_PRESET, 1); turn(EN_PRESET, 1); turn(EN_PRESET, 1);
+    keyboard_block();                                   /* SHREDDER BLACKOUT SHORTWAVE CORRODE */
+    ok &= perf_map[10] == PF_CORR && perf_held == PF_BIT(PF_CORR) && msg_is("B4 CORRODE");
     turn(EN_PRESET, 1); keyboard_block();               /* past the last: NONE */
     ok &= perf_map[10] == PF_N && !perf_held && msg_is("B4 NONE") && (kb_layer >> b4) & 1u;
     turn(EN_PRESET, 1); keyboard_block();               /* round: the first */
     ok &= perf_map[10] == PF_R8 && perf_held == PF_BIT(PF_R8);
-    turn(EN_PRESET, -1); turn(EN_PRESET, -1); turn(EN_PRESET, -1); turn(EN_PRESET, -1);
-    turn(EN_PRESET, -1); turn(EN_PRESET, -1); turn(EN_PRESET, -1); turn(EN_PRESET, -1);
-    keyboard_block();                                   /* (back over NONE, RANDOM .. ROLL, the throws) */
-    ok &= perf_map[10] == PF_PHS && perf_held == PF_BIT(PF_PHS) && lys.rp_dirty;
+    turn(EN_PRESET, -1); turn(EN_PRESET, -1); turn(EN_PRESET, -1);
+    keyboard_block();                                   /* (back over NONE, CORRODE) */
+    ok &= perf_map[10] == PF_SWAV && perf_held == PF_BIT(PF_SWAV) && lys.rp_dirty;
     ok &= (TSEL->preset | (uint32_t)TSEL->eng_req << 8) == snd && !gates();
-    bad += check("  FX + B4 held + PRESETS: PHASER, REV THROW, ECHO THROW, NONE, round to REPEAT 1/8 and back, each held at once; no sound load", ok);
+    bad += check("  FX + B4 held + PRESETS: TUNNEL, .. CORRODE, NONE, round to REPEAT 1/8 and back, each held at once; no sound load", ok);
     btn_down(B_EDIT); frame(); btn_up(B_EDIT); frame(); keyboard_block();
-    ok = perf_map[10] == PF_FLG && perf_held == PF_BIT(PF_FLG) && msg_is("B4 FLANGER (DEF)") && ui.layer == LAYER_FX;
-    bad += check("  EDIT with the key held: its default (FLANGER) back, the layer open", ok);
-    turn(EN_PRESET, -1); keyboard_block();              /* B4: OCT DN */
+    ok = perf_map[10] == PF_BUILD && perf_held == PF_BIT(PF_BUILD) && msg_is("B4 BUILD (DEF)") && ui.layer == LAYER_FX;
+    bad += check("  EDIT with the key held: its default (BUILD) back, the layer open", ok);
+    turn(EN_PRESET, -1); keyboard_block();              /* B4: PISTON */
     key_up(b4); frame();
-    ok = !perf_held && perf_map[10] == PF_ODN;
+    ok = !perf_held && perf_map[10] == PF_PISTN;
     turn(EN_PRESET, 1);                                 /* no key held: nothing; how */
-    ok &= perf_map[10] == PF_ODN && msg_is("HOLD A KEY: ASSIGN");
+    ok &= perf_map[10] == PF_PISTN && msg_is("HOLD A KEY: ASSIGN");
     key_down(white(1)); frame();                        /* G3 */
     ok &= perf_held == PF_BIT(PF_R16);
     key_up(white(1)); btn_up(B_FX); frame();
@@ -7605,10 +7605,10 @@ static int test_fx_map(void)
         settings_export(&pp);
         memset(fx_keys, 0, 10);
         frame();
-        ok = perf_map[10] == PF_FLG;
+        ok = perf_map[10] == PF_BUILD;
         ok &= settings_import(&pp, (int)sizeof pp) == 1;
         frame();
-        ok &= perf_map[10] == PF_ODN;
+        ok &= perf_map[10] == PF_PISTN;
         for (p = 0; p < PF_KEYS; p++)
             ok &= p == 10u || perf_map[p] == PF_DEF[p];
         memset(&pp.favorites, 0, sizeof pp.favorites);
@@ -7617,7 +7617,7 @@ static int test_fx_map(void)
         frame();
         for (p = 0; p < PF_KEYS; p++)
             ok &= perf_map[p] == PF_DEF[p];
-        bad += check("  the map with the settings (exported, imported: B4 OCT DN, the rest default); older settings: default", ok);
+        bad += check("  the map with the settings (exported, imported: B4 PISTON, the rest default); older settings: default", ok);
     }
     /* the lock (a double tap of FX): one hand holds a key, the other turns PRESETS; EDIT keeps the lock */
     ui_power_on();
@@ -7638,10 +7638,10 @@ static int test_fx_map(void)
     ok &= !ui.lock && !perf_held;
     bad += check("  locked (FX double tap): G3 held + PRESETS: REPEAT 1/32; EDIT: 1/16, the lock stays; no key: EDIT closes it", ok);
     {   /* the cells name what the keys hold: G3 "1/8" now, B4 FLNG */
-        ok = str_eq(PF_CELL[perf_map[1]], "1/8") && str_eq(PF_CELL[perf_map[10]], "FLNG") && str_eq(PF_CELL[perf_map[12]], "VERB") &&
-             str_eq(PF_CELL[perf_map[13]], "ECHO") && str_eq(PF_CELL[perf_map[14]], "ROLL") &&
-             str_eq(PF_CELL[perf_map[15]], "GATE");
-        bad += check("  the map's cells: G3 1/8 (remapped), B4 FLNG, D5 VERB, E5 ECHO, F5 ROLL, G5 GATE (KRIECHSTROM)", ok);
+        ok = str_eq(PF_CELL[perf_map[1]], "1/8") && str_eq(PF_CELL[perf_map[10]], "BILD") && str_eq(PF_CELL[perf_map[12]], "SHRD") &&
+             str_eq(PF_CELL[perf_map[13]], "BLKO") && str_eq(PF_CELL[perf_map[14]], "RDIO") &&
+             str_eq(PF_CELL[perf_map[15]], "RUST") && str_eq(PF_CELL[perf_map[5]], "ECHO");
+        bad += check("  the map's cells: G3 1/8 (remapped), D4 ECHO, B4 BILD, D5 SHRD, E5 BLKO, F5 RDIO, G5 RUST (KRIECHSTROM)", ok);
     }
     memset(fx_keys, 0, 10);
     frame();
@@ -7654,8 +7654,9 @@ static int test_fx_map(void)
 static int test_fx_latch(void)
 {
     int bad = 0, ok;
-    uint32_t lpf = white(4), m1 = black(0);
+    uint32_t frz = white(4), m1 = black(0);
     ui_power_on();
+    perf_map_put(fx_keys, 8, PF_OUP); frame();                   /* (KRIECHSTROM: OCT UP assigned to G4) */
     btn_down(B_FX); frame();
     turn(EN_K4, 5);  ok = perf_k[3] == 0;                         /* DEPTH 100 %: right stays at 100 */
     turn(EN_K4, -30); ok &= perf_k[3] == 30;                      /* left: 70 % */
@@ -7663,37 +7664,38 @@ static int test_fx_latch(void)
     key_down(white(8)); frame(); perf_begin(CTL);                 /* OCT UP: KNOB 4 is SHIMR, right is more */
     turn(EN_K4, 10); ok &= perf_k[3] == 30;
     key_up(white(8)); frame(); btn_up(B_FX); frame();
+    memset(fx_keys, 0, 10); frame();
     bad += check("#40 FX + KNOB 4: DEPTH rises to the right, falls to the left; SHIMR (OCT UP) rises to the right",
                  ok && !perf_k[3]);
     /* OFF (the default; a byte older settings leave 0) */
     ui_power_on();
     ok = !(fx_latch & 1u);
-    btn_down(B_FX); key_down(lpf); frame(); key_up(lpf); frame(); btn_up(B_FX); frame();
+    btn_down(B_FX); key_down(frz); frame(); key_up(frz); frame(); btn_up(B_FX); frame();
     ok &= !perf_latched && !perf_held;
     bad += check("  FX LATCH OFF by default: a key's effect ends when it is let go", ok);
     /* ON */
     ui_power_on();
     fx_latch = 1;
     frame();                                                      /* (ui_input hands the setting to the ISR) */
-    btn_down(B_FX); key_down(lpf); frame(); key_up(lpf); frame();
+    btn_down(B_FX); key_down(frz); frame(); key_up(frz); frame();
     turn(EN_K2, 30);
-    ok = perf_latched == PF_BIT(PF_LPF) && !perf_held && ui.layer == LAYER_FX && str_eq(layer_head(), "[FX] LATCH") &&
-         (layer_leds(0) >> lpf) & 1u;
+    ok = perf_latched == PF_BIT(PF_FRZ) && !perf_held && ui.layer == LAYER_FX && str_eq(layer_head(), "[FX] LATCH") &&
+         (layer_leds(0) >> frz) & 1u;
     btn_up(B_FX); frame();
-    ok &= perf_latched == PF_BIT(PF_LPF) && perf_k[1] == 30 && !ui.layer;
-    ok &= perf_begin(CTL) && (perf_act & PF_BIT(PF_LPF));                 /* it runs with nothing held */
-    bad += check("  FX LATCH ON: FX + C4 latches LPF, CRUSH stays at 30 after FX is let go", ok);
+    ok &= perf_latched == PF_BIT(PF_FRZ) && perf_k[1] == 30 && !ui.layer;
+    ok &= perf_begin(CTL) && (perf_act & PF_BIT(PF_FRZ));                 /* it runs with nothing held */
+    bad += check("  FX LATCH ON: FX + C4 latches FREEZE, CRUSH stays at 30 after FX is let go", ok);
     ui_leds();
     memset(led_pos, 0xFF, sizeof led_pos);
     led_pos[panel.btn[B_FX]] = 0u << 3 | 1u;
     go_home(); ui_leds();
     ok = (fm1_led[0] & 2u) != 0u;
     btn_down(B_FX); key_down(m1); frame(); key_up(m1); frame();   /* a mute latches too */
-    ok &= perf_latched == (PF_BIT(PF_LPF) | PF_BIT(PF_M1));
-    key_down(lpf); frame(); key_up(lpf); frame();                 /* C4 again: LPF off */
+    ok &= perf_latched == (PF_BIT(PF_FRZ) | PF_BIT(PF_M1));
+    key_down(frz); frame(); key_up(frz); frame();                 /* C4 again: FREEZE off */
     ok &= perf_latched == PF_BIT(PF_M1);
     btn_up(B_FX); frame();
-    bad += check("  the FX LED lit while something is on; a mute key latches; C4 again: LPF off", ok);
+    bad += check("  the FX LED lit while something is on; a mute key latches; C4 again: FREEZE off", ok);
     btn_down(B_FX); frame(); turn(EN_K1, -40);
     ok = song.octave == 0 && oct_leds() == 1u;
     btn_down(B_OCTDN); frame(); btn_up(B_OCTDN); frame();
@@ -7701,9 +7703,9 @@ static int test_fx_latch(void)
     btn_up(B_FX); frame();
     bad += check("  FX + OCT-: every latched effect and macro off (no octave)", ok);
     /* the quick combo: FX down and OCT- before HOLD, nothing else touched (it was nobody's: no ALL OFF, no octave) */
-    btn_down(B_FX); key_down(lpf); frame(); key_up(lpf); frame(); turn(EN_K2, 20); btn_up(B_FX); frame();
+    btn_down(B_FX); key_down(frz); frame(); key_up(frz); frame(); turn(EN_K2, 20); btn_up(B_FX); frame();
     frames(400);
-    ok = perf_latched == PF_BIT(PF_LPF) && perf_k[1] == 20 && !ui.layer;
+    ok = perf_latched == PF_BIT(PF_FRZ) && perf_k[1] == 20 && !ui.layer;
     btn_down(B_FX); frame(); btn_down(B_OCTDN); frame();
     ok &= ui.layer == LAYER_FX && song.octave == 0;               /* (a combo: the map at once) */
     btn_up(B_OCTDN); frame();
@@ -7713,7 +7715,7 @@ static int test_fx_latch(void)
         ok &= !ui.layer && ui.home == h && ui.page == pg && !ui.lock;   /* (no tap: no page) */
     }
     bad += check("  FX LATCH: FX + OCT- quick (before HOLD): all off, no octave, no page", ok);
-    btn_down(B_FX); key_down(lpf); frame(); key_up(lpf); frame(); btn_up(B_FX); frame();
+    btn_down(B_FX); key_down(frz); frame(); key_up(frz); frame(); btn_up(B_FX); frame();
     frames(400);
     btn_down(B_FX); btn_down(B_OCTDN); frame(); btn_up(B_OCTDN); frame();   /* (both in one frame) */
     ok = !perf_latched && song.octave == 0 && msg_is("FX ALL OFF");
@@ -7752,7 +7754,7 @@ static int test_fx_latch(void)
                  "GLO + OCT- quick: put back, no octave", ok);
     fx_latch = 1;
     frame();
-    btn_down(B_FX); key_down(lpf); frame(); key_up(lpf); frame(); btn_up(B_FX); frame();
+    btn_down(B_FX); key_down(frz); frame(); key_up(frz); frame(); btn_up(B_FX); frame();
     hold(B_HOME);
     ok = ui.menu && !perf_latched;
     ui.menu_sel = MI_LATCH;
